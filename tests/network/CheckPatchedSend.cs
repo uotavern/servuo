@@ -15,7 +15,7 @@ class Check {
  var enqueue=qt.GetMethod("Enqueue",new[]{typeof(byte[]),typeof(int)});var empty=qt.GetProperty("IsEmpty");var on=t.GetMethod("OnSend",flags);
  enqueue.Invoke(q,new object[]{new byte[512],512});Task callback;
  lock(gate){callback=Task.Run(()=>on.Invoke(ns,new object[]{Task.FromResult(512)}));if(SpinWait.SpinUntil(()=>(bool)empty.GetValue(q,null),150))throw new Exception("Callback dequeued outside send lock");enqueue.Invoke(q,new object[]{new byte[512],512});}
- if(!callback.Wait(2000))throw new Exception("deadlock");var bytes=new byte[512];int total=0;while(total<512)total+=peer.Receive(bytes,total,512-total,SocketFlags.None);
- Console.WriteLine("Deployed assembly callback delivered queued 512 bytes after contended handoff");
+ if(!callback.Wait(2000))throw new Exception("deadlock");var bytes=new byte[512];int total=0;while(total<512){int received=peer.Receive(bytes,total,512-total,SocketFlags.None);if(received==0)throw new Exception("peer closed before complete payload");total+=received;}
+ Console.WriteLine("Tested assembly callback delivered queued 512 bytes after contended handoff");
  }
 }
